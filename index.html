@@ -1,5 +1,16 @@
 
-<!DOCTYPE html>
+<!DOCTYPE html><main>
+  <h2>正在热映</h2>
+  <div id="search"><input id="kw" placeholder="搜索影片"><button class="btn" onclick="load(1)">搜索</button></div>
+  <div class="cards" id="list"></div>
+
+  <!-- 下部：加载区 -->
+  <div id="more">
+    <button class="btn secondary" id="moreBtn" onclick="loadMore()">加载更多</button>
+    <p class="sub" id="tip"></p>
+  </div>
+</main>
+<footer class="sub" style="text-align:center;padding:24px">© 星空影院</footer>
 <html lang="zh-CN">
  <head>    
 <meta charset="UTF-8">
