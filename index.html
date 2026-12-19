@@ -1,0 +1,199 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101018">
+<title>星空影院</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101018;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+header{padding:35px 20px 22px;background:linear-gradient(135deg,#33235e,#11111b)}
+.logo{font-size:29px;font-weight:800;letter-spacing:3px}
+.sub{color:#bbb;font-size:12px;margin-top:8px}
+nav{display:flex;gap:22px;padding:16px;overflow:auto;border-bottom:1px solid #292936}
+nav button{background:none;border:0;color:#999;font-size:15px;white-space:nowrap}
+nav button.active{color:#c6a5ff}
+main{padding:18px}
+h2{font-size:19px;margin:22px 0 14px}
+input{font-family:inherit}
+.search{width:100%;padding:14px;border-radius:12px;border:1px solid #393747;background:#20202b;color:white;font-size:15px}
+.actions{display:flex;gap:10px;margin:15px 0;flex-wrap:wrap}
+.btn{border:0;border-radius:10px;padding:12px 15px;background:#7956d8;color:white;font-size:14px}
+.secondary{background:#292837;color:#eee}
+.panel{background:#1c1b28;padding:15px;border-radius:14px;margin:15px 0}
+.panel input{width:100%;padding:12px;border-radius:9px;border:1px solid #444;background:#11111b;color:white;margin:8px 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.movie{background:#1d1c29;border-radius:13px;overflow:hidden}
+.poster{height:125px;background:linear-gradient(135deg,#40315f,#171725);display:flex;align-items:center;justify-content:center;font-size:40px}
+.movie-info{padding:11px}
+.movie-title{font-size:14px;font-weight:600;overflow-wrap:anywhere}
+.movie-type{font-size:12px;color:#aaa;margin-top:6px}
+.movie button{margin:9px 5px 0 0}
+.empty{color:#999;text-align:center;padding:30px 10px;font-size:14px}
+#playerBox{display:none;margin:15px 0;background:#000;border-radius:14px;overflow:hidden}
+video{width:100%;max-height:55vh;background:#000}
+#playingTitle{padding:12px;font-size:14px;color:#ddd}
+footer{text-align:center;color:#666;font-size:12px;padding:30px}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">✦ 星空影院</div>
+<div class="sub">你的私人观影空间</div>
+</header>
+
+<nav>
+<button class="active" data-tab="all">首页</button>
+<button data-tab="movie">电影</button>
+<button data-tab="series">电视剧</button>
+<button data-tab="favorite">我的收藏</button>
+</nav>
+
+<main>
+<input class="search" id="search" placeholder="搜索影片名称">
+
+<div class="actions">
+<label class="btn" for="localFiles">＋ 添加本地视频</label>
+<input id="localFiles" type="file" accept="video/*" multiple hidden>
+<button class="btn secondary" id="onlineToggle">在线播放</button>
+</div>
+
+<section class="panel" id="onlinePanel" hidden>
+<strong>添加在线视频</strong>
+<input id="onlineName" placeholder="视频名称">
+<input id="onlineUrl" placeholder="粘贴 HTTPS 视频地址">
+<button class="btn" id="addOnline">添加并播放</button>
+<p style="font-size:12px;color:#999">仅支持可直接播放且有合法播放权限的视频链接。</p>
+</section>
+
+<section id="playerBox">
+<video id="player" controls playsinline></video>
+<div id="playingTitle">正在播放</div>
+</section>
+
+<h2 id="sectionTitle">全部影片</h2>
+<div class="grid" id="library"></div>
+<div class="empty" id="empty">暂无影片，请添加本地视频或在线视频。</div>
+</main>
+
+<footer>星空影院 · 仅供个人使用</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+let videos=[];
+let tab="all";
+let favorites=JSON.parse(localStorage.getItem("starFavorites")||"[]");
+let currentObjectURL=null;
+
+function play(v){
+if(currentObjectURL){URL.revokeObjectURL(currentObjectURL);currentObjectURL=null}
+if(v.file){
+currentObjectURL=URL.createObjectURL(v.file);
+$("player").src=currentObjectURL;
+}else{
+$("player").src=v.url;
+}
+$("playingTitle").textContent="正在播放："+v.name;
+$("playerBox").style.display="block";
+$("player").load();
+$("player").play().catch(()=>{});
+window.scrollTo({top:0,behavior:"smooth"});
+}
+
+function render(){
+let word=$("search").value.toLowerCase().trim();
+let list=videos.filter(v=>{
+let matched=v.name.toLowerCase().includes(word);
+let selected=tab==="all"||
+(tab==="movie"&&v.type==="movie")||
+(tab==="series"&&v.type==="series")||
+(tab==="favorite"&&favorites.includes(v.id));
+return matched&&selected;
+});
+$("sectionTitle").textContent={all:"全部影片",movie:"电影",series:"电视剧",favorite:"我的收藏"}[tab];
+$("library").innerHTML="";
+$("empty").style.display=list.length?"none":"block";
+
+list.forEach(v=>{
+let card=document.createElement("div");
+card.className="movie";
+let poster=document.createElement("div");
+poster.className="poster";
+poster.textContent=v.type==="series"?"📺":"🎬";
+let info=document.createElement("div");
+info.className="movie-info";
+let name=document.createElement("div");
+name.className="movie-title";
+name.textContent=v.name;
+let type=document.createElement("div");
+type.className="movie-type";
+type.textContent=v.file?"本地视频":(v.type==="series"?"电视剧":"在线视频");
+let playBtn=document.createElement("button");
+playBtn.className="btn";
+playBtn.textContent="▶ 播放";
+playBtn.onclick=()=>play(v);
+let fav=document.createElement("button");
+fav.className="btn secondary";
+fav.textContent=favorites.includes(v.id)?"♥ 已收藏":"♡ 收藏";
+fav.onclick=()=>{
+favorites=favorites.includes(v.id)?favorites.filter(x=>x!==v.id):[...favorites,v.id];
+localStorage.setItem("starFavorites",JSON.stringify(favorites));
+render();
+};
+info.append(name,type,playBtn,fav);
+card.append(poster,info);
+$("library").append(card);
+});
+}
+
+$("localFiles").onchange=e=>{
+[...e.target.files].forEach(file=>{
+videos.push({
+id:"local-"+Date.now()+"-"+Math.random(),
+name:file.name.replace(/\.[^.]+$/,""),
+file:file,
+type:"movie"
+});
+});
+render();
+e.target.value="";
+};
+
+$("onlineToggle").onclick=()=>{
+$("onlinePanel").hidden=!$("onlinePanel").hidden;
+};
+
+$("addOnline").onclick=()=>{
+let name=$("onlineName").value.trim();
+let url=$("onlineUrl").value.trim();
+if(!name||!url){alert("请填写名称和视频地址");return}
+try{
+let parsed=new URL(url);
+if(parsed.protocol!=="https:"){alert("请使用 HTTPS 地址");return}
+}catch(e){alert("视频地址不正确");return}
+let v={id:"online-"+Date.now(),name:name,url:url,type:"movie"};
+videos.push(v);
+$("onlineName").value="";
+$("onlineUrl").value="";
+$("onlinePanel").hidden=true;
+render();
+play(v);
+};
+
+$("search").oninput=render;
+
+document.querySelectorAll("nav button").forEach(btn=>{
+btn.onclick=()=>{
+document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+btn.classList.add("active");
+tab=btn.dataset.tab;
+render();
+};
+});
+
+render();
+</script>
+</body>
+</html>
