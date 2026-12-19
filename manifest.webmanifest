@@ -1,0 +1,14 @@
+
+{
+  "id": "/my-cinema/",
+  "name": "星空影院",
+  "short_name": "星空影院",
+  "description": "我的私人影视播放空间",
+  "lang": "zh-CN",
+  "start_url": "/my-cinema/",
+  "scope": "/my-cinema/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#101018",
+  "theme_color": "#101018"
+}
